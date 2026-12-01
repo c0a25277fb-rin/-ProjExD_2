@@ -7,6 +7,7 @@ import pygame as pg
 
 WIDTH, HEIGHT = 1100, 650
 
+# 押下キーと移動量の対応関係を辞書で定義する
 DELTA = {
     pg.K_UP: (0, -5),
     pg.K_DOWN: (0, 5),
@@ -17,16 +18,19 @@ DELTA = {
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
-def check_bound(obj_rct: pg.Rect)-> tuple[bool,bool]:
+def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     """
-    
-    引数：こうとかとんrect or 爆弾Rect(Surfaceじゃないよ)
-    戻り値：タプル （横方向判定結果、縦方向判定結果）
-    画面内なら True 画面外なら False
+    引数：こうかとんRect or 爆弾Rect(Surfaceじゃないよ)
+    戻り値：タプル（横方向判定結果、縦方向判定結果）
+    画面内なら True、画面外なら False
+    """
 
-    """
+    # Rectが画面の横方向に収まっているか判定する
     x = 0 <= obj_rct.left and obj_rct.right <= WIDTH
+
+    # Rectが画面の縦方向に収まっているか判定する
     y = 0 <= obj_rct.top and obj_rct.bottom <= HEIGHT
+
     return x, y
 
 
@@ -43,13 +47,13 @@ def main():
     kk_rct.center = 300, 200
 
     # 爆弾の作成
-    bb_img = pg.Surface((20, 20))  #空のsurfacenの作成
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10) #赤い円の猫面
-    bb_img.set_colorkey((0, 0, 0))
+    bb_img = pg.Surface((20, 20))  #空のsurfaceの作成
+    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10) #赤い円の描画
+    bb_img.set_colorkey((0, 0, 0))  #黒い部分を透明にする
 
     bb_rct = bb_img.get_rect() #RECTの取得
     bb_rct.centerx = random.randint(10, WIDTH - 10) #爆弾の初期横座標
-    bb_rct.centery = random.randint(10, HEIGHT - 10)#爆弾の初期縦座標
+    bb_rct.centery = random.randint(10, HEIGHT - 10) #爆弾の初期縦座標
 
     vx = 5
     vy = 5
@@ -68,33 +72,42 @@ def main():
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
 
+        # 押されたキーに対応する移動量を加算する
         for key, mv in DELTA.items():
             if key_lst[key]:
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
 
+        # 移動前の位置を保存する
         old_rct = kk_rct.copy()
+
+        # こうかとんを移動させる
         kk_rct.move_ip(sum_mv)
 
+        # 画面外に出た場合は移動前の位置に戻す
         if not all(check_bound(kk_rct)):
             kk_rct = old_rct
 
         # 爆弾の移動
         bb_rct.move_ip(vx, vy)
 
-        x, y = check_bound(bb_rct)
+        # 爆弾が画面内にあるか判定する
+        yoko, tate = check_bound(bb_rct)
 
-        if not x:
-            bb_rct.move_ip(-vx, 0)
-            vx *= -1
+        # 横方向に画面外へ出そうになった場合
+        if not yoko:
+            bb_rct.move_ip(-vx, 0)  #爆弾を画面内に戻す
+            vx *= -1  #横方向の速度を反転させる
 
-        if not y:
-            bb_rct.move_ip(0, -vy)
-            vy *= -1
+        # 縦方向に画面外へ出そうになった場合
+        if not tate:
+            bb_rct.move_ip(0, -vy)  #爆弾を画面内に戻す
+            vy *= -1  #縦方向の速度を反転させる
 
         # 衝突判定
         if kk_rct.colliderect(bb_rct):
-            return
+            print("ゲームオーバー")  #衝突したことを表示する
+            return  #main関数を終了する
 
         # 画像の表示
         screen.blit(kk_img, kk_rct)
@@ -111,5 +124,3 @@ if __name__ == "__main__":
     main()
     pg.quit()
     sys.exit()
-
-
