@@ -32,6 +32,47 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
 
     return x, y
 
+# 爆弾が拡大・加速する 演習問題２
+def grow_bomb(bb_img: pg.Surface, bb_rct: pg.Rect,
+              vx: int, vy: int) -> tuple[pg.Surface, pg.Rect, int, int]:
+    """
+    爆弾を拡大し、移動速度を上げる。
+
+    Args:
+        bb_img: 爆弾のSurface
+        bb_rct: 爆弾のRect
+        vx: 横方向の速度
+        vy: 縦方向の速度
+
+    Returns:
+        拡大後のSurface、Rect、横方向と縦方向の速度
+    """
+
+    # 爆弾の中心座標を保存する
+    center = bb_rct.center
+
+    # 爆弾の幅と高さを10%大きくする
+    new_width = int(bb_img.get_width() * 1.1)
+    new_height = int(bb_img.get_height() * 1.1)
+
+    # 爆弾の画像を拡大する
+    bb_img = pg.transform.scale(bb_img, (new_width, new_height))
+
+    # 黒い部分を透明にする
+    bb_img.set_colorkey((0, 0, 0))
+
+    # 拡大後のRectを取得し、中心座標を維持する
+    bb_rct = bb_img.get_rect(center=center)
+
+    # 画面外に出ないように位置を調整する
+    bb_rct.clamp_ip(pg.Rect(0, 0, WIDTH, HEIGHT))
+
+    # 爆弾の速度を1ずつ上げる
+    vx = vx + 1 if vx > 0 else vx - 1
+    vy = vy + 1 if vy > 0 else vy - 1
+
+    return bb_img, bb_rct, vx, vy
+
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -106,7 +147,17 @@ def main():
             bb_rct.move_ip(0, -vy)  #爆弾を画面内に戻す
             vy *= -1  #縦方向の速度を反転させる
 
-        # 衝突判定
+            #演習問題２
+        # 2秒ごとに爆弾を拡大・加速する
+        if tmr > 0 and tmr % 100 == 0:
+            bb_img, bb_rct, vx, vy = grow_bomb(
+                bb_img, bb_rct, vx, vy
+            )
+
+        # 爆弾の移動
+        bb_rct.move_ip(vx, vy)
+
+    #演習問題１
        # 衝突判定
         if kk_rct.colliderect(bb_rct):
 
