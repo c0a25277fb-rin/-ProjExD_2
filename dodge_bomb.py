@@ -2,6 +2,7 @@
 import os
 import random
 import sys
+import math #演習問題４
 import pygame as pg
 
 
@@ -72,6 +73,37 @@ def grow_bomb(bb_img: pg.Surface, bb_rct: pg.Rect,
     vy = vy + 1 if vy > 0 else vy - 1
 
     return bb_img, bb_rct, vx, vy
+
+#演習問題４：追従型爆弾
+
+def chase_bomb(bb_rct: pg.Rect, kk_rct: pg.Rect,
+               speed: float = 3.0) -> None:
+    """
+    爆弾がこうかとんを追いかける。
+
+    Args:
+        bb_rct: 爆弾のRect
+        kk_rct: こうかとんのRect
+        speed: 爆弾の移動速度
+    """
+
+    # 爆弾からこうかとんまでの距離を計算する
+    dx = kk_rct.centerx - bb_rct.centerx
+    dy = kk_rct.centery - bb_rct.centery
+
+    # 2点間の距離を計算する
+    distance = math.hypot(dx, dy)
+
+    # 距離が0の場合は移動しない
+    if distance == 0:
+        return
+
+    # こうかとんの方向に向かう速度を計算する
+    vx = dx / distance * speed
+    vy = dy / distance * speed
+
+    # 爆弾をこうかとんの方向へ移動させる
+    bb_rct.move_ip(round(vx), round(vy))
 
 
 def main():
@@ -160,21 +192,28 @@ def main():
         if not all(check_bound(kk_rct)):
             kk_rct = old_rct
 
+        # # 爆弾の移動
+        # bb_rct.move_ip(vx, vy)
+
+        # # 爆弾が画面内にあるか判定する
+        # yoko, tate = check_bound(bb_rct)
+
+        # # 横方向に画面外へ出そうになった場合
+        # if not yoko:
+        #     bb_rct.move_ip(-vx, 0)  #爆弾を画面内に戻す
+        #     vx *= -1  #横方向の速度を反転させる
+
+        # # 縦方向に画面外へ出そうになった場合
+        # if not tate:
+        #     bb_rct.move_ip(0, -vy)  #爆弾を画面内に戻す
+        #     vy *= -1  #縦方向の速度を反転させる
+
+        #演習問題４
         # 爆弾の移動
-        bb_rct.move_ip(vx, vy)
+        chase_bomb(bb_rct, kk_rct, 3.0)
 
-        # 爆弾が画面内にあるか判定する
-        yoko, tate = check_bound(bb_rct)
-
-        # 横方向に画面外へ出そうになった場合
-        if not yoko:
-            bb_rct.move_ip(-vx, 0)  #爆弾を画面内に戻す
-            vx *= -1  #横方向の速度を反転させる
-
-        # 縦方向に画面外へ出そうになった場合
-        if not tate:
-            bb_rct.move_ip(0, -vy)  #爆弾を画面内に戻す
-            vy *= -1  #縦方向の速度を反転させる
+        # 爆弾が画面外に出ないようにする
+        bb_rct.clamp_ip(pg.Rect(0, 0, WIDTH, HEIGHT))
 
             #演習問題２
         # 2秒ごとに爆弾を拡大・加速する
@@ -183,8 +222,8 @@ def main():
                 bb_img, bb_rct, vx, vy
             )
 
-        # 爆弾の移動
-        bb_rct.move_ip(vx, vy)
+        # # 爆弾の移動
+        # bb_rct.move_ip(vx, vy)
 
     #演習問題１
        # 衝突判定
