@@ -17,7 +17,6 @@ DELTA = {
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-
 def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     """
     引数：こうかとんRect or 爆弾Rect(Surfaceじゃないよ)
@@ -37,6 +36,8 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
+    # GameOverの文字を設定する
+    font = pg.font.SysFont(None, 80)
 
     bg_img = pg.image.load("fig/pg_bg.jpg")
     kk_img = pg.transform.rotozoom(
@@ -45,6 +46,7 @@ def main():
 
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
+
 
     # 爆弾の作成
     bb_img = pg.Surface((20, 20))  #空のsurfaceの作成
@@ -105,9 +107,25 @@ def main():
             vy *= -1  #縦方向の速度を反転させる
 
         # 衝突判定
+       # 衝突判定
         if kk_rct.colliderect(bb_rct):
-            print("ゲームオーバー")  #衝突したことを表示する
-            return  #main関数を終了する
+
+            # GameOverの文字を作成する
+            gameover_img = font.render("GameOver", True, (255, 0, 0))
+
+            # 画面の中央にGameOverを表示する
+            gameover_rct = gameover_img.get_rect(
+                center=(WIDTH // 2, HEIGHT // 2)
+            )
+            screen.blit(gameover_img, gameover_rct)
+
+            # 画面を更新する
+            pg.display.update()
+
+            # 2秒間画面を表示する
+            pg.time.delay(2000)
+
+            return
 
         # 画像の表示
         screen.blit(kk_img, kk_rct)
