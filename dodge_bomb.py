@@ -51,7 +51,7 @@ def main():
     vy = 5
 
     clock = pg.time.Clock()
-    tmr = 縦
+    tmr = 0
 
     while True:
         for event in pg.event.get():
@@ -107,3 +107,5 @@ if __name__ == "__main__":
     main()
     pg.quit()
     sys.exit()
+
+
