@@ -81,10 +81,20 @@ def main():
     font = pg.font.SysFont(None, 80)
 
     bg_img = pg.image.load("fig/pg_bg.jpg")
-    kk_img = pg.transform.rotozoom(
-        pg.image.load("fig/3.png"), 0, 0.9
-    )
+    # kk_img = pg.transform.rotozoom(
+    #     pg.image.load("fig/3.png"), 0, 0.9
+    # 
+# こうかとんの画像を方向別に読み込む　演習問題３
+    kk_imgs = {
+        "up": pg.transform.rotozoom(pg.image.load("fig/6.png"), 0, 0.9),
+        "down": pg.transform.rotozoom(pg.image.load("fig/8.png"), 0, 0.9),
+        "left": pg.transform.rotozoom(pg.image.load("fig/9.png"), 0, 0.9),
+        "right": pg.transform.rotozoom(pg.image.load("fig/2.png"), 0, 0.9)
+    }
 
+    # 最初の画像を設定する
+    direction = "down"
+    kk_img = kk_imgs[direction]
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
 
@@ -120,6 +130,25 @@ def main():
             if key_lst[key]:
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
+
+
+            #演習問題３:画像交換    
+                # 移動方向に応じて画像を切り替える 
+            if sum_mv[0] > 0:
+                direction = "right"
+            elif sum_mv[0] < 0:
+                direction = "left"
+            elif sum_mv[1] > 0:
+                direction = "down"
+            elif sum_mv[1] < 0:
+                direction = "up"
+
+            # 現在の方向に対応する画像を設定する
+            kk_img = kk_imgs[direction]
+
+            # 画像を変更しても中心座標を維持する
+            center = kk_rct.center
+            kk_rct = kk_img.get_rect(center=center)
 
         # 移動前の位置を保存する
         old_rct = kk_rct.copy()
