@@ -1,344 +1,219 @@
-
 import os
-import random
 import sys
-import math
+import random
 import time
+import math
+
 import pygame as pg
 
 
-WIDTH, HEIGHT = 1100, 650
-
-# 押下キーと移動量の対応関係を辞書で定義する
-DELTA = {
+WIDTH, HEIGHT = 1100, 650  # 画面の横幅，高さ
+DELTA = {                  # 押下キーと移動量の対応
     pg.K_UP: (0, -5),
-    pg.K_DOWN: (0, 5),
-    pg.K_RIGHT: (5, 0),
-    pg.K_LEFT: (-5, 0)
+    pg.K_DOWN: (0, +5),
+    pg.K_LEFT: (-5, 0),
+    pg.K_RIGHT: (+5, 0),
 }
-
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
-
-
-# Game Overの表示
-def gameover(screen: pg.Surface) -> None:
-    # 黒いSurfaceを作成
-    gameover_img = pg.Surface((WIDTH, HEIGHT))
-    gameover_img.fill((0, 0, 0))
-
-    # 透明度を設定
-    gameover_img.set_alpha(128)
-
-    # Game Overの文字を作成
-    font = pg.font.Font(None, 80)
-    text = font.render("Game Over", True, (255, 255, 255))
-    gameover_img.blit(text, (WIDTH // 2 - 150, 100))
-
-    # 泣いているこうかとんをロード
-    kowa = pg.image.load("fig/6.png")
-    gameover_img.blit(kowa, (WIDTH // 2 - 50, HEIGHT // 2))
-
-    # 画面に表示
-    screen.blit(gameover_img, (0, 0))
-    pg.display.update()
-
-    # 5秒間待機
-    time.sleep(5)
+os.chdir(os.path.dirname(os.path.abspath(__file__)))  # 画像を相対パスで読む
 
 
 def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     """
-    引数：こうかとんRect or 爆弾Rect
-    戻り値：タプル（横方向判定結果、縦方向判定結果）
-    画面内なら True、画面外なら False
+    引数：こうかとんRectかばくだんRect
+    戻り値：タプル（横方向判定結果，縦方向判定結果）
+    画面内ならTrue，画面外ならFalse
     """
-
-    # 横方向の判定
-    x = 0 <= obj_rct.left and obj_rct.right <= WIDTH
-
-    # 縦方向の判定
-    y = 0 <= obj_rct.top and obj_rct.bottom <= HEIGHT
-
-    return x, y
+    yoko, tate = True, True
+    if (obj_rct.left < 0) or (WIDTH < obj_rct.right):   # 横方向の判定
+        yoko = False
+    if (obj_rct.top < 0) or (HEIGHT < obj_rct.bottom):  # 縦方向の判定
+        tate = False
+    return yoko, tate
 
 
-# 演習問題２：爆弾が拡大・加速する
-def grow_bomb(
-    bb_img: pg.Surface,
-    bb_rct: pg.Rect,
-    vx: int,
-    vy: int
-) -> tuple[pg.Surface, pg.Rect, int, int]:
+def gameover(screen: pg.Surface) -> None:
     """
-    爆弾を拡大し、移動速度を上げる。
+    引数：画面Surface
+    戻り値：なし
+    呼び出されたらゲームオーバー画面を表示
     """
+    # 1. 黒い矩形
+    go_img = pg.Surface((WIDTH, HEIGHT))
+    pg.draw.rect(go_img, (0, 0, 0), pg.Rect(0, 0, WIDTH, HEIGHT))
 
-    # 爆弾の中心座標を保存する
-    center = bb_rct.center
+    # 2. 透明度
+    go_img.set_alpha(200)
 
-    # 爆弾の幅と高さを10%大きくする
-    new_width = int(bb_img.get_width() * 1.1)
-    new_height = int(bb_img.get_height() * 1.1)
+    # 3. 白文字のGame Over
+    fonto = pg.font.Font(None, 80)            # フォントサイズ80のFontオブジェクトを作成
+    txt = fonto.render("Game Over", True, (255, 255, 255))
+    txt_rct = txt.get_rect()
+    txt_rct.center = WIDTH // 2, HEIGHT // 2  # 文字の中心を画面の中心に置く
+    go_img.blit(txt, txt_rct)
 
-    # 爆弾の画像を拡大する
-    bb_img = pg.transform.scale(
-        bb_img, (new_width, new_height)
-    )
+    # 4. こうかとん
+    kk_cry_img = pg.image.load("fig/8.png")
+    kk_rct_left = kk_cry_img.get_rect()
+    kk_rct_left.midright = txt_rct.midleft  # 左のこうかとんの右端を文字の左端に
+    kk_rct_left.move_ip(-20, 0)             # 位置の微調整
 
-    # 黒い部分を透明にする
-    bb_img.set_colorkey((0, 0, 0))
+    kk_rct_right = kk_cry_img.get_rect()
+    kk_rct_right.midleft = txt_rct.midright  # 右のこうかとんの左端を文字の右端に
+    kk_rct_right.move_ip(+20, 0)             # 位置の微調整
 
-    # 拡大後のRectを取得し、中心座標を維持する
-    bb_rct = bb_img.get_rect(center=center)
+    go_img.blit(kk_cry_img, kk_rct_left)
+    go_img.blit(kk_cry_img, kk_rct_right)
 
-    # 画面外に出ないように位置を調整する
-    bb_rct.clamp_ip(pg.Rect(0, 0, WIDTH, HEIGHT))
+    # 5. screenに貼る
+    screen.blit(go_img, [0, 0])
 
-    # 爆弾の速度を1ずつ上げる
-    vx = vx + 1 if vx > 0 else vx - 1
-    vy = vy + 1 if vy > 0 else vy - 1
-
-    return bb_img, bb_rct, vx, vy
+    # 6. 表示して5秒待つ
+    pg.display.update()
+    time.sleep(5)
 
 
-# 演習問題４：追従型爆弾
-def chase_bomb(
-    bb_rct: pg.Rect,
-    kk_rct: pg.Rect,
-    speed: float = 3.0
-) -> None:
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     """
-    爆弾がこうかとんを追いかける。
+    引数：なし
+    戻り値：タプル（大きさの異なる爆弾Surfaceのリスト，加速度のリスト）
+    爆弾の大きさと加速度を10段階ずつ用意する
     """
+    bb_imgs = []                                                # 爆弾Surface(大きさ)
+    for r in range(1, 11):
+        bb_img = pg.Surface((20*r, 20*r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10*r, 10*r), 10*r)
+        bb_img.set_colorkey((0, 0, 0))
+        bb_imgs.append(bb_img)
 
-    # 爆弾からこうかとんまでの距離を計算する
-    dx = kk_rct.centerx - bb_rct.centerx
-    dy = kk_rct.centery - bb_rct.centery
+    bb_accs = [a for a in range(1, 11)]                         # 爆弾の加速度
+    return bb_imgs, bb_accs
 
-    # 2点間の距離を計算する
-    distance = math.hypot(dx, dy)
 
-    # 距離が0の場合は移動しない
-    if distance == 0:
-        return
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """
+    引数：なし
+    戻り値：辞書（キー：移動量タプル，値：その向きのこうかとんSurface）
+    押下キーの移動量の合計ごとに、向きを変えたこうかとん画像を用意する
+    """
+    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)  # 左向き
+    kk_flip_img = pg.transform.flip(kk_img, True, False)                # 右向き
 
-    # こうかとんの方向に向かう速度を計算する
-    vx = dx / distance * speed
-    vy = dy / distance * speed
+    kk_dict = {
+        ( 0,  0): pg.transform.rotozoom(kk_img, 0, 1),         # キー入力なし
+        (+5,  0): pg.transform.rotozoom(kk_flip_img, 0, 1),    # 右
+        (+5, -5): pg.transform.rotozoom(kk_flip_img, 45, 1),   # 右上
+        ( 0, -5): pg.transform.rotozoom(kk_flip_img, 90, 1),   # 上
+        (-5, -5): pg.transform.rotozoom(kk_img, -45, 1),       # 左上
+        (-5,  0): pg.transform.rotozoom(kk_img, 0, 1),         # 左
+        (-5, +5): pg.transform.rotozoom(kk_img, 45, 1),        # 左下
+        ( 0, +5): pg.transform.rotozoom(kk_img, 90, 1),        # 下
+        (+5, +5): pg.transform.rotozoom(kk_flip_img, -45, 1),  # 右下
+    }
+    return kk_dict
 
-    # 爆弾をこうかとんの方向へ移動させる
-    bb_rct.move_ip(round(vx), round(vy))
+
+def calc_orientation(org: pg.Rect, dst: pg.Rect, current_xy: tuple[float, float]) -> tuple[float, float]:
+    """
+    引数：爆弾Rect，こうかとんRect，計算前の移動方向タプル
+    戻り値：タプル（横方向の移動量，縦方向の移動量）
+    爆弾からこうかとんへの方向を、ノルム√50に正規化して返す
+    距離が300未満なら、慣性として計算前の方向を返す
+    """
+    x_diff = dst.centerx - org.centerx                   # 横方向の差
+    y_diff = dst.centery - org.centery                   # 縦方向の差
+
+    xy_norm = math.sqrt(pow(x_diff, 2) + pow(y_diff, 2)) # ノルム
+
+    if xy_norm < 300:
+        return current_xy
+
+    x_diff = x_diff / xy_norm * math.sqrt(50)            # xの正規化(ノルムを√50に揃える)
+    y_diff = y_diff / xy_norm * math.sqrt(50)            # yの正規化(ノルムを√50に)
+
+    return x_diff, y_diff
 
 
 def main():
-    pg.display.set_caption("逃げろ！こうかとん")
-    screen = pg.display.set_mode((WIDTH, HEIGHT))
+    # 変数の初期化
+    clock = pg.time.Clock()
+    tmr = 0                                              # 経過フレーム数
+    vx, vy = +5, +5                                      # 爆弾の移動速度(初期値)
+    bb_imgs, bb_accs = init_bb_imgs()                    # 爆弾の大きさ、加速度を取得
+    kk_imgs = get_kk_imgs()                              # 向きごとの画像の辞書(こうかとん)
 
-    # 背景画像のロード
+    # タイトル
+    pg.display.set_caption("逃げろ！こうかとん")
+
+    # 画面の初期化
+    screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")
 
-    # 演習問題３：こうかとんの画像を方向別に読み込む
-    kk_imgs = {
-        "up": pg.transform.rotozoom(
-            pg.image.load("fig/6.png"), 0, 0.9
-        ),
-        "down": pg.transform.rotozoom(
-            pg.image.load("fig/8.png"), 0, 0.9
-        ),
-        "left": pg.transform.rotozoom(
-            pg.image.load("fig/9.png"), 0, 0.9
-        ),
-        "right": pg.transform.rotozoom(
-            pg.image.load("fig/2.png"), 0, 0.9
-        )
-    }
+    # 爆弾の初期化
+    bb_img = pg.Surface((20, 20))                        # 爆弾Surface(20×20)
+    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)    # 半径10の赤い円を描画
+    bb_img.set_colorkey((0, 0, 0))                       # 黒を透明に
+    bb_rct = bb_img.get_rect()
+    bb_x = random.randint(10, WIDTH-10)                  # 画面内に収まる乱数
+    bb_y = random.randint(10, HEIGHT-10)
+    bb_rct.center = bb_x, bb_y
 
-    # 演習問題５：ダッシュ機能の設定
-    dash_speed = 30
-    dash_duration = 15
-    cooldown = 100
-    dash_timer = 0
-    cooldown_timer = 0
-
-    # ダッシュアイコンの作成
-    dash_icon = pg.Surface((60, 60), pg.SRCALPHA)
-    pg.draw.circle(dash_icon, (255, 215, 0), (30, 30), 28)
-
-    # 最初の画像を設定する
-    direction = "down"
-    kk_img = kk_imgs[direction]
-
+    # こうかとんの初期化
+    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
 
-    # 爆弾の作成
-    bb_img = pg.Surface((20, 20))
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)
-    bb_img.set_colorkey((0, 0, 0))
-
-    bb_rct = bb_img.get_rect()
-    bb_rct.centerx = random.randint(10, WIDTH - 10)
-    bb_rct.centery = random.randint(10, HEIGHT - 10)
-
-    # 追従型爆弾の初期速度
-    vx = 1
-    vy = 1
-
-    clock = pg.time.Clock()
-    tmr = 0
-
+    # ループ処理
     while True:
-        # イベント処理
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 return
-
-            # スペースキーでダッシュする
-            if event.type == pg.KEYDOWN:
-                if event.key == pg.K_SPACE and cooldown_timer == 0:
-                    dash_timer = dash_duration
-                    cooldown_timer = cooldown
-
-        # 背景画像の表示
         screen.blit(bg_img, [0, 0])
 
-        # こうかとんの移動
+        # 押下キーに応じた移動処理(こうかとん)
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
-
-        # 押されたキーに対応する移動量を加算する
         for key, mv in DELTA.items():
             if key_lst[key]:
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
-
-        # 演習問題３：移動方向に応じて画像を切り替える
-        if sum_mv[0] > 0:
-            direction = "right"
-        elif sum_mv[0] < 0:
-            direction = "left"
-        elif sum_mv[1] > 0:
-            direction = "down"
-        elif sum_mv[1] < 0:
-            direction = "up"
-
-        # 現在の方向に対応する画像を設定する
-        kk_img = kk_imgs[direction]
-
-        # 画像を変更しても中心座標を維持する
-        center = kk_rct.center
-        kk_rct = kk_img.get_rect(center=center)
-
-        # 移動前の位置を保存する
-        old_rct = kk_rct.copy()
-
-        # ダッシュ中は移動速度を上げる
-        if dash_timer > 0:
-            speed = dash_speed
-            dash_timer -= 1
-        else:
-            speed = 5
-
-        # こうかとんの移動量を計算する
-        sum_mv = [
-            int(sum_mv[0] * speed / 5),
-            int(sum_mv[1] * speed / 5)
-        ]
-
-        # こうかとんを移動させる
         kk_rct.move_ip(sum_mv)
 
-        # 画面外に出た場合は移動前の位置に戻す
-        if not all(check_bound(kk_rct)):
-            kk_rct = old_rct
+        # 画面外にはみ出た場合の処理(こうかとん)
+        if check_bound(kk_rct) != (True, True):
+            kk_rct.move_ip(-sum_mv[0], -sum_mv[1])          # 更新前の位置に戻す
 
-        # クールタイムを減らす
-        if cooldown_timer > 0:
-            cooldown_timer -= 1
-
-        # 演習問題４：爆弾がこうかとんを追いかける
-        bomb_speed = math.hypot(vx, vy)
-
-        # 爆弾の移動
-        chase_bomb(bb_rct, kk_rct, bomb_speed)
-
-        # 爆弾が画面外に出ないようにする
-        bb_rct.clamp_ip(pg.Rect(0, 0, WIDTH, HEIGHT))
-
-        # 演習問題２：2秒ごとに爆弾を拡大・加速する
-        if tmr > 0 and tmr % 100 == 0:
-            bb_img, bb_rct, vx, vy = grow_bomb(
-                bb_img, bb_rct, vx, vy
-            )
-
-        # 演習問題１：衝突判定
-        if kk_rct.colliderect(bb_rct):
-            gameover(screen)
-            return
-
-        # ダッシュアイコンの表示
-        icon_x = WIDTH // 2 - 30
-        icon_y = 20
-
-        screen.blit(dash_icon, (icon_x, icon_y))
-
-        # クールタイムの残り時間
-        remaining = cooldown_timer / 50
-
-        # クールタイム表示用のフォント
-        font = pg.font.SysFont(None, 30)
-
-        if cooldown_timer > 0:
-            # クールタイムを表示する
-            text = font.render(
-                f"{remaining:.1f}s", True, (255, 255, 255)
-            )
-        else:
-            # 使用可能な状態を表示する
-            text = font.render(
-                "READY", True, (0, 255, 0)
-            )
-
-        screen.blit(
-            text,
-            text.get_rect(center=(WIDTH // 2, 105))
-        )
-
-        # クールタイムのバーを表示する
-        bar_width = 100
-        bar_height = 8
-        bar_x = WIDTH // 2 - bar_width // 2
-        bar_y = 125
-
-        pg.draw.rect(
-            screen,
-            (100, 100, 100),
-            (bar_x, bar_y, bar_width, bar_height)
-        )
-
-        # 回復した割合を計算する
-        progress = 1 - cooldown_timer / cooldown
-
-        pg.draw.rect(
-            screen,
-            (0, 255, 0),
-            (
-                bar_x,
-                bar_y,
-                int(bar_width * progress),
-                bar_height
-            )
-        )
-
-        # こうかとんと爆弾の画像を表示する
+        # 移動方向に応じた画像切り替え(こうかとん)
+        kk_img = kk_imgs[tuple(sum_mv)]
         screen.blit(kk_img, kk_rct)
+
+        # 爆弾の大きさ(時間経過で変化)
+        bb_img = bb_imgs[min(tmr//500, 9)]                  # 500フレームごとに拡大
+        bb_rct.width = bb_img.get_rect().width
+        bb_rct.height = bb_img.get_rect().height
+        bb_rct.clamp_ip(pg.Rect(0, 0, WIDTH, HEIGHT))       # 拡大ではみ出た分を画面内に戻す
+
+        # 爆弾の移動処理(こうかとんへ近づき、時間経過で加速)
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
+        avx = vx*bb_accs[min(tmr//500, 9)]
+        avy = vy*bb_accs[min(tmr//500, 9)]
+        bb_rct.move_ip(avx, avy)
+
+        # 跳ね返り処理(爆弾)
+        yoko, tate = check_bound(bb_rct)
+        if not yoko:                                        # 横方向にはみ出た場合
+            vx *= -1
+        if not tate:                                        # 縦方向にはみ出た場合
+            vy *= -1
         screen.blit(bb_img, bb_rct)
 
-        # 画面を更新する
         pg.display.update()
-
         tmr += 1
-        clock.tick(50)
+        clock.tick(50)                                      # 50fps
+
+        # 衝突判定(こうかとん,爆弾)
+        if kk_rct.colliderect(bb_rct):                      # 衝突したらゲームオーバー画面を表示してreturn
+            gameover(screen)
+            return
 
 
 if __name__ == "__main__":

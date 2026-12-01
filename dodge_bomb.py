@@ -22,6 +22,12 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # Game Overの表示
 def gameover(screen: pg.Surface) -> None:
+    """
+    引数：画面Surface
+    戻り値：なし
+    呼び出されたらゲームオーバー画面を表示
+    """
+    
     # 黒いSurfaceを作成
     gameover_img = pg.Surface((WIDTH, HEIGHT))
     gameover_img.fill((0, 0, 0))
@@ -71,6 +77,7 @@ def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
 
 # 演習問題２：爆弾が拡大・加速する
 def grow_bomb(
+        
     bb_img: pg.Surface,
     bb_rct: pg.Rect,
     vx: int,
@@ -78,6 +85,8 @@ def grow_bomb(
 ) -> tuple[pg.Surface, pg.Rect, int, int]:
     """
     爆弾を拡大し、移動速度を上げる。
+    爆弾の画像を拡大し、爆弾の大きさに合わせて位置を調整する。
+    また、x方向とy方向の移動速度を上げ、爆弾をより速く移動させる。
     """
 
     # 爆弾の中心座標を保存する
@@ -115,7 +124,10 @@ def chase_bomb(
     speed: float = 3.0
 ) -> None:
     """
-    爆弾がこうかとんを追いかける。
+    爆弾がこうかとんを追いかけるi
+    爆弾の画像を拡大し、拡大後の大きさに合わせて位置を調整する。
+    さらに、x方向とy方向の移動速度を上げる。
+
     """
 
     # 爆弾からこうかとんまでの距離を計算する
@@ -137,6 +149,27 @@ def chase_bomb(
     bb_rct.move_ip(round(vx), round(vy))
 
 
+# 演習問題３：移動方向に応じたこうかとん画像を取得する関数
+def get_kk_imgs(kk_img):
+    # 左右反転した画像を作成する
+    kk_flip_img = pg.transform.flip(kk_img, True, False)
+
+    # 移動量と画像Surfaceの対応関係を辞書で定義する
+    kk_dict = {
+        ( 0,  0): pg.transform.rotozoom(kk_img, 0, 1),         # キー入力なし
+        (+5,  0): pg.transform.rotozoom(kk_flip_img, 0, 1),    # 右
+        (+5, -5): pg.transform.rotozoom(kk_flip_img, 45, 1),   # 右上
+        ( 0, -5): pg.transform.rotozoom(kk_flip_img, 90, 1),   # 上
+        (-5, -5): pg.transform.rotozoom(kk_img, -45, 1),       # 左上
+        (-5,  0): pg.transform.rotozoom(kk_img, 0, 1),         # 左
+        (-5, +5): pg.transform.rotozoom(kk_img, 45, 1),        # 左下
+        ( 0, +5): pg.transform.rotozoom(kk_img, 90, 1),        # 下
+        (+5, +5): pg.transform.rotozoom(kk_flip_img, -45, 1),  # 右下
+    }
+
+    return kk_dict
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -144,21 +177,13 @@ def main():
     # 背景画像のロード
     bg_img = pg.image.load("fig/pg_bg.jpg")
 
-    # 演習問題３：こうかとんの画像を方向別に読み込む
-    kk_imgs = {
-        "up": pg.transform.rotozoom(
-            pg.image.load("fig/6.png"), 0, 0.9
-        ),
-        "down": pg.transform.rotozoom(
-            pg.image.load("fig/8.png"), 0, 0.9
-        ),
-        "left": pg.transform.rotozoom(
-            pg.image.load("fig/9.png"), 0, 0.9
-        ),
-        "right": pg.transform.rotozoom(
-            pg.image.load("fig/2.png"), 0, 0.9
-        )
-    }
+    # こうかとんの画像を読み込む
+    kk_img = pg.transform.rotozoom(
+        pg.image.load("fig/6.png"), 0, 0.9
+    )
+
+    # 移動方向に応じた画像辞書を取得する
+    kk_dict = get_kk_imgs(kk_img)
 
     # 演習問題５：ダッシュ機能の設定
     dash_speed = 30
@@ -171,9 +196,8 @@ def main():
     dash_icon = pg.Surface((60, 60), pg.SRCALPHA)
     pg.draw.circle(dash_icon, (255, 215, 0), (30, 30), 28)
 
-    # 最初の画像を設定する
-    direction = "down"
-    kk_img = kk_imgs[direction]
+    # 最初はキー入力なしの画像を使用する
+    kk_img = kk_dict[(0, 0)]
 
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
@@ -219,18 +243,8 @@ def main():
                 sum_mv[0] += mv[0]
                 sum_mv[1] += mv[1]
 
-        # 演習問題３：移動方向に応じて画像を切り替える
-        if sum_mv[0] > 0:
-            direction = "right"
-        elif sum_mv[0] < 0:
-            direction = "left"
-        elif sum_mv[1] > 0:
-            direction = "down"
-        elif sum_mv[1] < 0:
-            direction = "up"
-
-        # 現在の方向に対応する画像を設定する
-        kk_img = kk_imgs[direction]
+        # 移動量に対応する画像を辞書から取得する
+        kk_img = kk_dict[tuple(sum_mv)]
 
         # 画像を変更しても中心座標を維持する
         center = kk_rct.center
