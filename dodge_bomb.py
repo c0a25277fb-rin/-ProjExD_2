@@ -17,9 +17,13 @@ DELTA = {
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 
-def check_bound(obj_rct):
+def check_bound(obj_rct: pg.Rect)-> tuple[bool,bool]:
     """
-    画面内か画面外かを判定する
+    
+    引数：こうとかとんrect or 爆弾Rect(Surfaceじゃないよ)
+    戻り値：タプル （横方向判定結果、縦方向判定結果）
+    画面内なら True 画面外なら False
+
     """
     x = 0 <= obj_rct.left and obj_rct.right <= WIDTH
     y = 0 <= obj_rct.top and obj_rct.bottom <= HEIGHT
